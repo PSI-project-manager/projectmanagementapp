@@ -1,2 +1,10 @@
 .env
 compose.dev.yaml
+
+# Coverlet is a free, cross platform Code Coverage Tool
+coverage*.json
+coverage*.xml
+coverage*.info
+
+# ReportGenerator output
+coveragereport/
