@@ -297,4 +297,56 @@ public class ItemServiceTests
                 .GetItemsFromProjectAsync(MissingId, adminId, currentUserIsAdmin: true)
         );
     }
+
+    // ---------------------------------------------------------------- GetByIdAsync
+
+    [Fact]
+    public async Task GetByIdAsync_Member_ReturnsFullDetails()
+    {
+        var itemId = db.AddItem(projectId, "Fix login", bugTypeId, todoStatusId, "Details");
+
+        var item = await db.CreateItemService()
+            .GetByIdAsync(itemId, memberId, currentUserIsAdmin: false);
+
+        Assert.Equal(itemId, item.Id);
+        Assert.Equal("Fix login", item.Title);
+        Assert.Equal("Details", item.Description);
+        Assert.Equal(projectId, item.ProjectId);
+        Assert.Equal("Website", item.ProjectName);
+        Assert.Equal(BugTypeName, item.ItemTypeName);
+        Assert.Equal(TodoStatusName, item.StatusName);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_AdminWhoIsNotAMember_CanOpen()
+    {
+        var itemId = db.AddItem(projectId, "Visible", bugTypeId, todoStatusId);
+
+        var item = await db.CreateItemService()
+            .GetByIdAsync(itemId, adminId, currentUserIsAdmin: true);
+
+        Assert.Equal("Visible", item.Title);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_UserWithoutAccess_ThrowsKeyNotFoundWithTheSameMessageAsMissing()
+    {
+        var itemId = db.AddItem(projectId, "Secret", bugTypeId, todoStatusId);
+
+        var exception = await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            db.CreateItemService().GetByIdAsync(itemId, outsiderId, currentUserIsAdmin: false)
+        );
+
+        Assert.Equal($"Item '{itemId}' was not found.", exception.Message);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_MissingItem_ThrowsKeyNotFound()
+    {
+        var exception = await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            db.CreateItemService().GetByIdAsync(MissingId, adminId, currentUserIsAdmin: true)
+        );
+
+        Assert.Equal($"Item '{MissingId}' was not found.", exception.Message);
+    }
 }

@@ -64,6 +64,38 @@ public class ItemService(
         return page.Map(ItemDto.FromEntity); // Page<Item> -> Page<ItemDto>
     }
 
+    public async Task<ItemDto> GetByIdAsync(
+        int itemId,
+        int currentUserId,
+        bool currentUserIsAdmin,
+        CancellationToken ct = default
+    )
+    {
+        var item =
+            await db
+                .Items.AsNoTracking()
+                .Include(i => i.Itemtype)
+                .Include(i => i.Status)
+                .Include(i => i.Project)
+                .FirstOrDefaultAsync(i => i.Itemid == itemId, ct)
+            ?? throw new KeyNotFoundException($"Item '{itemId}' was not found.");
+
+        // same response as a missing item so we don't leak which ids exist
+        if (
+            !await projectService.CanAccessAsync(
+                item.Projectid,
+                currentUserId,
+                currentUserIsAdmin,
+                ct
+            )
+        )
+        {
+            throw new KeyNotFoundException($"Item '{itemId}' was not found.");
+        }
+
+        return ItemDto.FromEntity(item);
+    }
+
     public async Task<ItemDto> CreateAsync(
         CreateItemRequest request,
         int currentUserId,
