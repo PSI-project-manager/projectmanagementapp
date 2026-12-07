@@ -39,6 +39,16 @@
   color: var(--text);
 }
 
+/* Item title in the list links to the detail page. */
+.item-list-item h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.item-list-item h3 a:hover {
+  color: var(--accent);
+}
+
 /* A react-router <Link> that looks like the app's secondary buttons. */
 .link-button {
   display: inline-block;
@@ -62,4 +72,37 @@
   display: flex;
   flex: none;
   gap: 8px;
+}
+
+/* Item detail page. */
+.item-details {
+  margin: 0 0 20px;
+  padding: 8px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.item-details-row {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.item-details-row:last-child {
+  border-bottom: none;
+}
+
+.item-details-row dt {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.item-details-row dd {
+  margin: 0;
+  white-space: pre-wrap;
 }

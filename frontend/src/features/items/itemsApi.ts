@@ -28,3 +28,8 @@ export async function listItems(projectId: number): Promise<Item[]> {
   const response = await fetch(`/api/items?projectId=${projectId}`, { headers: headers() })
   return parse<Item[]>(response)
 }
+
+export async function getItem(id: number): Promise<Item> {
+  const response = await fetch(`/api/items/${id}`, { headers: headers() })
+  return parse<Item>(response)
+}

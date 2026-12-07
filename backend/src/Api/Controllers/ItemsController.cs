@@ -46,6 +46,10 @@ public class ItemsController(ItemService itemService) : ControllerBase
             )
         );
 
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<ItemDto>> Get(int id, CancellationToken ct = default) =>
+        Ok(await itemService.GetByIdAsync(id, User.GetUserId(), User.IsInRole("Admin"), ct));
+
     [HttpPost]
     public async Task<ActionResult<ItemDto>> Create(
         [FromBody] CreateItemRequest request,

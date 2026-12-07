@@ -58,6 +58,10 @@ public class ItemsControllerTests(ApiFactory factory) : IntegrationTestBase(fact
         );
         Assert.Equal(
             HttpStatusCode.Unauthorized,
+            (await client.GetAsync("/api/items/1")).StatusCode
+        );
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
             (await client.PostAsJsonAsync("/api/items", ValidRequest())).StatusCode
         );
     }
@@ -73,6 +77,12 @@ public class ItemsControllerTests(ApiFactory factory) : IntegrationTestBase(fact
             );
             return db.SaveChangesAsync();
         });
+        var item = await Data.CreateItemAsync(
+            project.Projectid,
+            bug.Itemtypeid,
+            todo.Statusid,
+            "Existing"
+        );
         var client = ClientFor(noRole);
 
         Assert.Equal(
@@ -81,9 +91,13 @@ public class ItemsControllerTests(ApiFactory factory) : IntegrationTestBase(fact
         );
         Assert.Equal(
             HttpStatusCode.Forbidden,
+            (await client.GetAsync($"/api/items/{item.Itemid}")).StatusCode
+        );
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
             (await client.PostAsJsonAsync("/api/items", ValidRequest())).StatusCode
         );
-        Assert.Equal(0, await ItemCountAsync());
+        Assert.Equal(1, await ItemCountAsync());
     }
 
     // GET /api/items?projectId=
@@ -146,6 +160,72 @@ public class ItemsControllerTests(ApiFactory factory) : IntegrationTestBase(fact
     public async Task List_ForMissingProject_Returns404()
     {
         var response = await ClientFor(admin).GetAsync("/api/items?projectId=999");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    // GET /api/items/{id}
+
+    [Fact]
+    public async Task Get_AsMember_ReturnsFullDetails()
+    {
+        var item = await Data.CreateItemAsync(
+            project.Projectid,
+            bug.Itemtypeid,
+            todo.Statusid,
+            "Fix login"
+        );
+
+        var dto = await ClientFor(member).GetFromJsonAsync<ItemDto>($"/api/items/{item.Itemid}");
+
+        Assert.NotNull(dto);
+        Assert.Equal(item.Itemid, dto.Id);
+        Assert.Equal("Fix login", dto.Title);
+        Assert.Equal("description", dto.Description);
+        Assert.Equal(project.Projectid, dto.ProjectId);
+        Assert.Equal("Project", dto.ProjectName);
+        Assert.Equal("Bug", dto.ItemTypeName);
+        Assert.Equal("To Do", dto.StatusName);
+    }
+
+    [Fact]
+    public async Task Get_AsAdminWhoIsNotAMember_ReturnsTheItem()
+    {
+        var item = await Data.CreateItemAsync(
+            project.Projectid,
+            bug.Itemtypeid,
+            todo.Statusid,
+            "Visible"
+        );
+
+        var response = await ClientFor(admin).GetAsync($"/api/items/{item.Itemid}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Get_AsNonMember_Returns404_SameAsAMissingItem()
+    {
+        var item = await Data.CreateItemAsync(
+            project.Projectid,
+            bug.Itemtypeid,
+            todo.Statusid,
+            "Secret"
+        );
+
+        var response = await ClientFor(outsider).GetAsync($"/api/items/{item.Itemid}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(
+            $"Item '{item.Itemid}' was not found.",
+            (await ReadProblemAsync(response)).Detail
+        );
+    }
+
+    [Fact]
+    public async Task Get_ForMissingItem_Returns404()
+    {
+        var response = await ClientFor(admin).GetAsync("/api/items/999");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
