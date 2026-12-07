@@ -1,0 +1,37 @@
+name: Backend tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+
+jobs:
+  dotnet-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore ProjectManagementApp.slnx
+
+      - name: Build
+        run: dotnet build ProjectManagementApp.slnx --no-restore
+
+      # integration tests start postgres through Testcontainers, which uses the runner's docker
+      - name: Run tests
+        run: |
+          if ! dotnet test ProjectManagementApp.slnx --no-build --logger "console;verbosity=normal"; then
+            echo "::error title=Tests::Some backend tests failed. Run 'dotnet test' from backend/."
+            exit 1
+          fi
