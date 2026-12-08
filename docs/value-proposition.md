@@ -56,3 +56,13 @@ and shows each person only what they have access to, with no setup needed.
   item creation, item list and details, CSV import.
 - Planned: item editing, project membership management in the UI, hosted
   deployment.
+
+
+
+
+## The project is being developed by Software Systems Engineering students at Vilnius University:
+
+- Edvinas Averlingis
+- Gabija Janušauskaitė
+- Edgar Dainarovič
+- Artūras Sereika
