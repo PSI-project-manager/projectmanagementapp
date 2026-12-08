@@ -8,6 +8,8 @@ export interface Item {
   // Filled in by GET /api/items; the create response doesn't have them.
   itemTypeName?: string | null
   statusName?: string | null
+  // Only filled in by GET /api/items/{id}.
+  projectName?: string | null
 }
 
 export interface CreateItemInput {

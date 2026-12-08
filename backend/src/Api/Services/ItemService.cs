@@ -1,6 +1,7 @@
 using Api.Data;
 using Api.Dtos;
 using Api.Models;
+using Api.Pagination;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,20 +23,7 @@ public class ItemService(
         CancellationToken ct = default
     )
     {
-        var projectExists = await db.Projects.AnyAsync(p => p.Projectid == projectId, ct);
-
-        if (
-            !projectExists
-            || !await projectService.CanAccessAsync(
-                projectId,
-                currentUserId,
-                currentUserIsAdmin,
-                ct
-            )
-        )
-        {
-            throw new KeyNotFoundException($"Project '{projectId}' was not found.");
-        }
+        await EnsureProjectAccessAsync(projectId, currentUserId, currentUserIsAdmin, ct);
 
         return await db
             .Items.AsNoTracking()
@@ -54,6 +42,61 @@ public class ItemService(
             .ToListAsync(ct);
     }
 
+    public async Task<Page<ItemDto>> GetItemsPageAsync(
+        int projectId,
+        int currentUserId,
+        bool currentUserIsAdmin,
+        int pageNumber = 1,
+        int pageSize = 20,
+        CancellationToken ct = default
+    )
+    {
+        await EnsureProjectAccessAsync(projectId, currentUserId, currentUserIsAdmin, ct);
+
+        var query = db
+            .Items.AsNoTracking()
+            .Include(i => i.Itemtype)
+            .Include(i => i.Status)
+            .Where(i => i.Projectid == projectId)
+            .OrderByDescending(i => i.Itemid);
+
+        var page = await Page<Item>.FromQueryAsync(query, pageNumber, pageSize, ct);
+
+        return page.Map(ItemDto.FromEntity); // Page<Item> -> Page<ItemDto>
+    }
+
+    public async Task<ItemDto> GetByIdAsync(
+        int itemId,
+        int currentUserId,
+        bool currentUserIsAdmin,
+        CancellationToken ct = default
+    )
+    {
+        var item =
+            await db
+                .Items.AsNoTracking()
+                .Include(i => i.Itemtype)
+                .Include(i => i.Status)
+                .Include(i => i.Project)
+                .FirstOrDefaultAsync(i => i.Itemid == itemId, ct)
+            ?? throw new KeyNotFoundException($"Item '{itemId}' was not found.");
+
+        // same response as a missing item so we don't leak which ids exist
+        if (
+            !await projectService.CanAccessAsync(
+                item.Projectid,
+                currentUserId,
+                currentUserIsAdmin,
+                ct
+            )
+        )
+        {
+            throw new KeyNotFoundException($"Item '{itemId}' was not found.");
+        }
+
+        return ItemDto.FromEntity(item);
+    }
+
     public async Task<ItemDto> CreateAsync(
         CreateItemRequest request,
         int currentUserId,
@@ -63,21 +106,7 @@ public class ItemService(
     {
         await createValidator.ValidateAndThrowAsync(request, ct);
 
-        var projectExists = await db.Projects.AnyAsync(p => p.Projectid == request.ProjectId, ct);
-
-        // same response as a missing project so we don't leak which ids exist
-        if (
-            !projectExists
-            || !await projectService.CanAccessAsync(
-                request.ProjectId,
-                currentUserId,
-                currentUserIsAdmin,
-                ct
-            )
-        )
-        {
-            throw new KeyNotFoundException($"Project '{request.ProjectId}' was not found.");
-        }
+        await EnsureProjectAccessAsync(request.ProjectId, currentUserId, currentUserIsAdmin, ct);
 
         await itemTypeService.EnsureAssignableAsync(request.ItemTypeId, null, ct);
         await statusService.EnsureAssignableAsync(request.StatusId, null, ct);
@@ -110,6 +139,7 @@ public class ItemService(
             await db.Items.FirstOrDefaultAsync(i => i.Itemid == request.ItemId, ct)
             ?? throw new KeyNotFoundException($"Item '{request.ItemId}' was not found.");
 
+        // same response as a missing item so we don't leak which ids exist
         if (
             !await projectService.CanAccessAsync(
                 item.Projectid,
@@ -122,6 +152,7 @@ public class ItemService(
             throw new KeyNotFoundException($"Item '{request.ItemId}' was not found.");
         }
 
+        // unchanged type/status pass even if they were deactivated since
         await itemTypeService.EnsureAssignableAsync(request.ItemTypeId, item.Itemtypeid, ct);
         await statusService.EnsureAssignableAsync(request.StatusId, item.Statusid, ct);
 
@@ -132,9 +163,33 @@ public class ItemService(
 
         await db.SaveChangesAsync(ct);
 
+        // reload names for the DTO
         await db.Entry(item).Reference(i => i.Itemtype).LoadAsync(ct);
         await db.Entry(item).Reference(i => i.Status).LoadAsync(ct);
 
         return ItemDto.FromEntity(item);
+    }
+
+    private async Task EnsureProjectAccessAsync(
+        int projectId,
+        int currentUserId,
+        bool currentUserIsAdmin,
+        CancellationToken ct
+    )
+    {
+        var projectExists = await db.Projects.AnyAsync(p => p.Projectid == projectId, ct);
+
+        if (
+            !projectExists
+            || !await projectService.CanAccessAsync(
+                projectId,
+                currentUserId,
+                currentUserIsAdmin,
+                ct
+            )
+        )
+        {
+            throw new KeyNotFoundException($"Project '{projectId}' was not found.");
+        }
     }
 }
