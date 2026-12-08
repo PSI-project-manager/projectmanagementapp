@@ -2,10 +2,14 @@ name: Backend tests
 
 on:
   pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/test.yml"
   push:
     branches: [main]
     paths:
       - "backend/**"
+      - ".github/workflows/test.yml"
 
 jobs:
   dotnet-test:
