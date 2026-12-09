@@ -23,7 +23,9 @@ export function ItemList({ items, itemTypes = [] }: ItemListProps) {
     <ul className="item-list">
       {items.map((item) => (
         <li key={item.id} className="item-list-item">
-          <h3>{item.title}</h3>
+          <h3>
+            <Link to={`/items/${item.id}`}>{item.title}</Link>
+          </h3>
           <div className="item-list-meta">
             <span>{typeName(item)}</span>
             <span className="item-type-badge">{statusName(item)}</span>
