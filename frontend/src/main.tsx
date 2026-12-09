@@ -12,6 +12,7 @@ import ItemListPage from './pages/ItemListPage.tsx'
 import ItemDetailPage from './pages/ItemDetailPage.tsx'
 import PermissionDeniedPage from './pages/PermissionDeniedPage.tsx'
 import StatusesPage from './pages/StatusesPage.tsx'
+import ItemEditPage from './pages/ItemEditPage.tsx'
 
 import './index.css'
 import './features/items/items.css'
@@ -29,6 +30,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/items" element={<ItemListPage />} />
           <Route path="/items/new" element={<ItemsPage />} />
+		  <Route path="/items/:id/edit" element={<ItemEditPage />} />
           <Route path="/items/:id" element={<ItemDetailPage />} />
 
           <Route path="/admin" element={<RequireRole roles={['Admin']} />}>
