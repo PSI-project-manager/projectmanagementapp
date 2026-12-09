@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+
+          <!-- generated code: EF migrations and source-generated OpenAPI support -->
+          <ExcludeByFile>**/Migrations/**,**/obj/**</ExcludeByFile>
+
+          <!-- dev-only seeding, never runs in production -->
+          <Exclude>[Api]Api.Data.DevDataSeeder</Exclude>
+
+          <ExcludeByAttribute>Obsolete,GeneratedCodeAttribute,CompilerGeneratedAttribute</ExcludeByAttribute>
+
+          <!-- auto-property accessors, which the DTO records are mostly made of -->
+          <SkipAutoProps>true</SkipAutoProps>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

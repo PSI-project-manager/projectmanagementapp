@@ -22,7 +22,7 @@ Install and put on PATH:
 - pnpm
 - restore dotnet packages from `backend/`
 - install node packages from `frontend/`
-- install csharpier formatter by doing `dotnet tool restore` from `backend/`
+- install the dotnet tools (csharpier formatter, ReportGenerator) by doing `dotnet tool restore` from `backend/`
 
 ### Running the app interactively
 
@@ -56,6 +56,22 @@ If you added a new dotnet dependency in some backend layer, you have to rebuild 
 ```
 docker compose -f compose.dev.yaml up --build -V --renew-anon-volumes
 ```
+
+### Test coverage
+
+Frontend has no tests, only backend.
+
+To see backend test coverage run:
+
+```
+# Generate the xml (wiped first, so old runs dont get merged into the report)
+rm -rf coverage && dotnet test ProjectManagementApp.slnx --collect:"XPlat Code Coverage" --settings tests/Api.Tests/coverlet.runsettings --results-directory coverage
+
+# Generate the html
+dotnet reportgenerator -reports:'coverage/**/coverage.cobertura.xml' -targetdir:coveragereport -reporttypes:Html
+```
+
+Then open the `html` with a browser.
 
 ### Seeded accounts (local dev DB only):
 
