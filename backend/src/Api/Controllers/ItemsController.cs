@@ -64,4 +64,14 @@ public class ItemsController(ItemService itemService) : ControllerBase
         );
         return Created($"/api/items/{created.Id}", created);
     }
+
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<ItemDto>> Update(
+        int id,
+        [FromBody] CreateItemRequest request,
+        CancellationToken ct = default
+    ) =>
+        Ok(
+            await itemService.UpdateAsync(id, request, User.GetUserId(), User.IsInRole("Admin"), ct)
+        );
 }

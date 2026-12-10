@@ -31,6 +31,9 @@ export function ItemList({ items, itemTypes = [] }: ItemListProps) {
             <span className="item-type-badge">{statusName(item)}</span>
           </div>
           {item.description && <p>{item.description}</p>}
+          <Link className="link-button" to={`/items/${item.id}/edit`}>
+            Edit
+          </Link>
         </li>
       ))}
     </ul>

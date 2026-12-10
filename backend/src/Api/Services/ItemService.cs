@@ -125,6 +125,58 @@ public class ItemService(
         return ItemDto.FromEntity(item);
     }
 
+    public async Task<ItemDto> UpdateAsync(
+        int itemId,
+        CreateItemRequest request,
+        int currentUserId,
+        bool currentUserIsAdmin,
+        CancellationToken ct = default
+    )
+    {
+        await createValidator.ValidateAndThrowAsync(request, ct);
+
+        var item =
+            await db.Items.FirstOrDefaultAsync(i => i.Itemid == itemId, ct)
+            ?? throw new KeyNotFoundException($"Item '{itemId}' was not found.");
+
+        // same response as a missing item so we don't leak which ids exist
+        if (
+            !await projectService.CanAccessAsync(
+                item.Projectid,
+                currentUserId,
+                currentUserIsAdmin,
+                ct
+            )
+        )
+        {
+            throw new KeyNotFoundException($"Item '{itemId}' was not found.");
+        }
+
+        // the project is set when the item is created; editing doesn't move it
+        if (request.ProjectId != item.Projectid)
+        {
+            throw new ValidationException("An item cannot be moved to another project.");
+        }
+
+        // unchanged type/status pass even if they were deactivated since
+        await itemTypeService.EnsureAssignableAsync(request.ItemTypeId, item.Itemtypeid, ct);
+        await statusService.EnsureAssignableAsync(request.StatusId, item.Statusid, ct);
+
+        item.Title = request.Title.Trim();
+        item.Description = request.Description.Trim();
+        item.Itemtypeid = request.ItemTypeId;
+        item.Statusid = request.StatusId;
+
+        await db.SaveChangesAsync(ct);
+
+        // reload names for the DTO
+        await db.Entry(item).Reference(i => i.Project).LoadAsync(ct);
+        await db.Entry(item).Reference(i => i.Itemtype).LoadAsync(ct);
+        await db.Entry(item).Reference(i => i.Status).LoadAsync(ct);
+
+        return ItemDto.FromEntity(item);
+    }
+
     private async Task EnsureProjectAccessAsync(
         int projectId,
         int currentUserId,
