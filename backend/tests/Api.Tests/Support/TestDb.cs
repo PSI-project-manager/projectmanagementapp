@@ -36,7 +36,6 @@ public sealed class TestDb
         return new ItemService(
             context,
             new CreateItemRequestValidator(),
-            new UpdateItemRequestValidator(),
             new ItemTypeService(
                 context,
                 new CreateItemTypeRequestValidator(),
@@ -83,7 +82,6 @@ public sealed class TestDb
             options.UseInMemoryDatabase(databaseName, databaseRoot)
         );
 
-        services.AddScoped<IValidator<UpdateItemRequest>, UpdateItemRequestValidator>();
         services.AddScoped<IValidator<CreateItemRequest>, CreateItemRequestValidator>();
         services.AddScoped<IValidator<CreateItemTypeRequest>, CreateItemTypeRequestValidator>();
         services.AddScoped<IValidator<UpdateItemTypeRequest>, UpdateItemTypeRequestValidator>();

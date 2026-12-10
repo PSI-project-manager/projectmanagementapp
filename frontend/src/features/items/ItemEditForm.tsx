@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import type { Item, UpdateItemInput } from '../../types/item'
+import type { CreateItemInput, Item } from '../../types/item'
 import type { ItemType } from '../../types/itemType'
 import type { Status } from '../../types/status'
 
@@ -7,7 +7,7 @@ interface ItemEditFormProps {
   item: Item
   itemTypes: ItemType[]
   statuses: Status[]
-  onSubmit: (values: UpdateItemInput) => Promise<void>
+  onSubmit: (values: CreateItemInput) => Promise<void>
 }
 
 type FieldErrors = Partial<Record<'title' | 'description' | 'itemTypeId' | 'statusId', string>>
@@ -27,7 +27,6 @@ export function ItemEditForm({ item, itemTypes, statuses, onSubmit }: ItemEditFo
   const selectableTypes = itemTypes.filter((t) => t.isActive || t.id === item.itemTypeId)
   const selectableStatuses = statuses.filter((s) => s.isActive || s.id === item.statusId)
 
-  // Same rules as UpdateItemRequestValidator on the backend.
   const validate = (): FieldErrors => {
     const errors: FieldErrors = {}
     if (!title.trim()) errors.title = 'Title is required.'
@@ -50,9 +49,11 @@ export function ItemEditForm({ item, itemTypes, statuses, onSubmit }: ItemEditFo
 
     setSubmitting(true)
     try {
+      // the backend checks the project itself; we just send the one the item has
       await onSubmit({
         title,
         description,
+        projectId: item.projectId,
         itemTypeId: Number(itemTypeId),
         statusId: Number(statusId),
       })

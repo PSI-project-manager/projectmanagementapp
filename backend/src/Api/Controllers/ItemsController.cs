@@ -68,25 +68,10 @@ public class ItemsController(ItemService itemService) : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult<ItemDto>> Update(
         int id,
-        [FromBody] UpdateItemRequestBody body,
+        [FromBody] CreateItemRequest request,
         CancellationToken ct = default
-    )
-    {
-        var request = new UpdateItemRequest(
-            id,
-            body.Title,
-            body.Description,
-            body.ItemTypeId,
-            body.StatusId
+    ) =>
+        Ok(
+            await itemService.UpdateAsync(id, request, User.GetUserId(), User.IsInRole("Admin"), ct)
         );
-        var updated = await itemService.UpdateAsync(
-            request,
-            User.GetUserId(),
-            User.IsInRole("Admin"),
-            ct
-        );
-        return Ok(updated);
-    }
 }
-
-public record UpdateItemRequestBody(string Title, string Description, int ItemTypeId, int StatusId);

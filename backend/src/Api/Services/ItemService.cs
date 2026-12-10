@@ -10,7 +10,6 @@ namespace Api.Services;
 public class ItemService(
     AppDbContext db,
     IValidator<CreateItemRequest> createValidator,
-    IValidator<UpdateItemRequest> updateValidator,
     ItemTypeService itemTypeService,
     StatusService statusService,
     ProjectService projectService
@@ -127,17 +126,18 @@ public class ItemService(
     }
 
     public async Task<ItemDto> UpdateAsync(
-        UpdateItemRequest request,
+        int itemId,
+        CreateItemRequest request,
         int currentUserId,
         bool currentUserIsAdmin,
         CancellationToken ct = default
     )
     {
-        await updateValidator.ValidateAndThrowAsync(request, ct);
+        await createValidator.ValidateAndThrowAsync(request, ct);
 
         var item =
-            await db.Items.FirstOrDefaultAsync(i => i.Itemid == request.ItemId, ct)
-            ?? throw new KeyNotFoundException($"Item '{request.ItemId}' was not found.");
+            await db.Items.FirstOrDefaultAsync(i => i.Itemid == itemId, ct)
+            ?? throw new KeyNotFoundException($"Item '{itemId}' was not found.");
 
         // same response as a missing item so we don't leak which ids exist
         if (
@@ -149,7 +149,13 @@ public class ItemService(
             )
         )
         {
-            throw new KeyNotFoundException($"Item '{request.ItemId}' was not found.");
+            throw new KeyNotFoundException($"Item '{itemId}' was not found.");
+        }
+
+        // the project is set when the item is created; editing doesn't move it
+        if (request.ProjectId != item.Projectid)
+        {
+            throw new ValidationException("An item cannot be moved to another project.");
         }
 
         // unchanged type/status pass even if they were deactivated since
@@ -164,6 +170,7 @@ public class ItemService(
         await db.SaveChangesAsync(ct);
 
         // reload names for the DTO
+        await db.Entry(item).Reference(i => i.Project).LoadAsync(ct);
         await db.Entry(item).Reference(i => i.Itemtype).LoadAsync(ct);
         await db.Entry(item).Reference(i => i.Status).LoadAsync(ct);
 

@@ -322,4 +322,124 @@ public class ItemsControllerTests(ApiFactory factory) : IntegrationTestBase(fact
         Assert.Equal("Item type 'Epic' is inactive and cannot be assigned.", problem.Detail);
         Assert.Equal(0, await ItemCountAsync());
     }
+
+    // PUT /api/items/{id}
+
+    [Fact]
+    public async Task Update_AsMember_Returns200_AndPersistsTrimmedChanges()
+    {
+        var item = await Data.CreateItemAsync(
+            project.Projectid,
+            bug.Itemtypeid,
+            todo.Statusid,
+            "Old title"
+        );
+        var task = await Data.CreateItemTypeAsync("Task");
+        var done = await Data.CreateStatusAsync("Done");
+
+        var response = await ClientFor(member)
+            .PutAsJsonAsync(
+                $"/api/items/{item.Itemid}",
+                new CreateItemRequest(
+                    "  New title  ",
+                    "  New description  ",
+                    project.Projectid,
+                    task.Itemtypeid,
+                    done.Statusid
+                )
+            );
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var dto = (await response.Content.ReadFromJsonAsync<ItemDto>())!;
+        Assert.Equal("New title", dto.Title);
+        Assert.Equal("Task", dto.ItemTypeName);
+        Assert.Equal("Done", dto.StatusName);
+        Assert.Equal("Project", dto.ProjectName);
+
+        var stored = await Data.WithDbAsync(db => db.Items.SingleAsync());
+        Assert.Equal("New title", stored.Title);
+        Assert.Equal("New description", stored.Description);
+        Assert.Equal(task.Itemtypeid, stored.Itemtypeid);
+        Assert.Equal(done.Statusid, stored.Statusid);
+        Assert.Equal(project.Projectid, stored.Projectid);
+    }
+
+    [Fact]
+    public async Task Update_WithEmptyFields_Returns400_AndKeepsTheItem()
+    {
+        var item = await Data.CreateItemAsync(
+            project.Projectid,
+            bug.Itemtypeid,
+            todo.Statusid,
+            "Old title"
+        );
+
+        var response = await ClientFor(member)
+            .PutAsJsonAsync(
+                $"/api/items/{item.Itemid}",
+                new CreateItemRequest("", "", project.Projectid, bug.Itemtypeid, todo.Statusid)
+            );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await ReadProblemAsync(response);
+        Assert.Contains("Title is required.", problem.Detail);
+        Assert.Contains("Description is required.", problem.Detail);
+        Assert.Equal(
+            "Old title",
+            await Data.WithDbAsync(db => db.Items.Select(i => i.Title).SingleAsync())
+        );
+    }
+
+    [Fact]
+    public async Task Update_AsNonMember_Returns404_AndKeepsTheItem()
+    {
+        var item = await Data.CreateItemAsync(
+            project.Projectid,
+            bug.Itemtypeid,
+            todo.Statusid,
+            "Old title"
+        );
+
+        var response = await ClientFor(outsider)
+            .PutAsJsonAsync($"/api/items/{item.Itemid}", ValidRequest("Hijacked"));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(
+            "Old title",
+            await Data.WithDbAsync(db => db.Items.Select(i => i.Title).SingleAsync())
+        );
+    }
+
+    [Fact]
+    public async Task Update_WithAnotherProject_Returns400_AndKeepsTheItemWhereItWas()
+    {
+        var second = await Data.CreateProjectAsync(admin, "Second", member);
+        var item = await Data.CreateItemAsync(
+            project.Projectid,
+            bug.Itemtypeid,
+            todo.Statusid,
+            "Staying"
+        );
+
+        var response = await ClientFor(member)
+            .PutAsJsonAsync(
+                $"/api/items/{item.Itemid}",
+                ValidRequest("Staying", projectId: second.Projectid)
+            );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("cannot be moved", (await ReadProblemAsync(response)).Detail);
+        Assert.Equal(
+            project.Projectid,
+            await Data.WithDbAsync(db => db.Items.Select(i => i.Projectid).SingleAsync())
+        );
+    }
+
+    [Fact]
+    public async Task Update_WithoutToken_Returns401()
+    {
+        var response = await AnonymousClient().PutAsJsonAsync("/api/items/1", ValidRequest());
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
 }

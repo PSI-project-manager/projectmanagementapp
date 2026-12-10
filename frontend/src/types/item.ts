@@ -19,11 +19,13 @@ export interface CreateItemInput {
   statusId: number
 }
 
-export interface UpdateItemInput {
-  title: string
-  description: string
-  itemTypeId: number
-  statusId: number
+export async function updateItem(id: number, input: CreateItemInput): Promise<Item> {
+  const response = await fetch(`/api/items/${id}`, {
+    method: 'PUT',
+    headers: headers(),
+    body: JSON.stringify(input),
+  })
+  return parse<Item>(response)
 }
 
 export interface ProjectOption {

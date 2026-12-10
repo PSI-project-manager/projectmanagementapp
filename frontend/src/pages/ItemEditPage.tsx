@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import type { Item, UpdateItemInput } from '../types/item'
+import type { CreateItemInput, Item } from '../types/item'
 import type { ItemType } from '../types/itemType'
 import type { Status } from '../types/status'
 import { isForbidden } from '../services/apiClient'
@@ -51,11 +51,9 @@ export default function ItemEditPage() {
     }
   }, [itemId])
 
-  const handleSave = async (values: UpdateItemInput) => {
+  const handleSave = async (values: CreateItemInput) => {
     if (!item) return
-    const updated = await updateItem(item.id, values)
-    // the update response doesn't carry the project name, so keep the one we already had
-    setItem({ ...updated, projectName: updated.projectName ?? item.projectName })
+    setItem(await updateItem(item.id, values))
   }
 
   if (itemId === null) {

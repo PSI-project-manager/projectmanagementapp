@@ -349,4 +349,224 @@ public class ItemServiceTests
 
         Assert.Equal($"Item '{MissingId}' was not found.", exception.Message);
     }
+
+    // ---------------------------------------------------------------- UpdateAsync
+
+    private CreateItemRequest ValidUpdate(
+        string title = "New title",
+        string description = "New description"
+    ) => new(title, description, projectId, bugTypeId, todoStatusId);
+
+    private async Task AssertItemUnchangedAsync(int itemId, string title)
+    {
+        using var context = db.CreateContext();
+        var saved = await context.Items.SingleAsync(i => i.Itemid == itemId);
+        Assert.Equal(title, saved.Title);
+        Assert.Equal(projectId, saved.Projectid);
+        Assert.Equal(bugTypeId, saved.Itemtypeid);
+        Assert.Equal(todoStatusId, saved.Statusid);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_Member_SavesTrimmedChanges_AndReturnsTheProjectName()
+    {
+        var itemId = db.AddItem(projectId, "Old title", bugTypeId, todoStatusId, "Old description");
+        var taskTypeId = db.AddItemType("Task");
+        var doneStatusId = db.AddStatus("Done", sortOrder: 2);
+
+        var updated = await db.CreateItemService()
+            .UpdateAsync(
+                itemId,
+                new CreateItemRequest(
+                    "  New title  ",
+                    "  New description  ",
+                    projectId,
+                    taskTypeId,
+                    doneStatusId
+                ),
+                memberId,
+                currentUserIsAdmin: false
+            );
+
+        Assert.Equal("New title", updated.Title);
+        Assert.Equal("New description", updated.Description);
+        Assert.Equal("Task", updated.ItemTypeName);
+        Assert.Equal("Done", updated.StatusName);
+        Assert.Equal(projectId, updated.ProjectId);
+        Assert.Equal("Website", updated.ProjectName);
+
+        using var context = db.CreateContext();
+        var saved = await context.Items.SingleAsync();
+        Assert.Equal("New title", saved.Title);
+        Assert.Equal("New description", saved.Description);
+        Assert.Equal(taskTypeId, saved.Itemtypeid);
+        Assert.Equal(doneStatusId, saved.Statusid);
+        Assert.Equal(projectId, saved.Projectid);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_AdminWhoIsNotAMember_CanUpdate()
+    {
+        var itemId = db.AddItem(projectId, "Old title", bugTypeId, todoStatusId);
+
+        var updated = await db.CreateItemService()
+            .UpdateAsync(itemId, ValidUpdate(), adminId, currentUserIsAdmin: true);
+
+        Assert.Equal("New title", updated.Title);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_UserWithoutProjectAccess_ThrowsKeyNotFoundAndChangesNothing()
+    {
+        var itemId = db.AddItem(projectId, "Old title", bugTypeId, todoStatusId);
+
+        var exception = await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            db.CreateItemService()
+                .UpdateAsync(itemId, ValidUpdate(), outsiderId, currentUserIsAdmin: false)
+        );
+
+        Assert.Equal($"Item '{itemId}' was not found.", exception.Message);
+        await AssertItemUnchangedAsync(itemId, "Old title");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_MissingItem_ThrowsKeyNotFound()
+    {
+        var exception = await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            db.CreateItemService()
+                .UpdateAsync(MissingId, ValidUpdate(), adminId, currentUserIsAdmin: true)
+        );
+
+        Assert.Equal($"Item '{MissingId}' was not found.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData("", "New description")]
+    [InlineData("   ", "New description")]
+    [InlineData("New title", "")]
+    [InlineData("New title", "   ")]
+    public async Task UpdateAsync_EmptyTitleOrDescription_ThrowsValidationExceptionAndChangesNothing(
+        string title,
+        string description
+    )
+    {
+        var itemId = db.AddItem(projectId, "Old title", bugTypeId, todoStatusId);
+
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            db.CreateItemService()
+                .UpdateAsync(
+                    itemId,
+                    ValidUpdate(title, description),
+                    memberId,
+                    currentUserIsAdmin: false
+                )
+        );
+
+        await AssertItemUnchangedAsync(itemId, "Old title");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ChangingTheProject_ThrowsValidationExceptionAndChangesNothing()
+    {
+        var secondProjectId = db.AddProject("Second", adminId, memberId);
+        var itemId = db.AddItem(projectId, "Old title", bugTypeId, todoStatusId);
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(() =>
+            db.CreateItemService()
+                .UpdateAsync(
+                    itemId,
+                    ValidUpdate() with
+                    {
+                        ProjectId = secondProjectId,
+                    },
+                    memberId,
+                    currentUserIsAdmin: false
+                )
+        );
+
+        Assert.Contains("cannot be moved", exception.Message);
+        await AssertItemUnchangedAsync(itemId, "Old title");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_OutsiderSendingAnotherProject_StillGetsKeyNotFound()
+    {
+        var itemId = db.AddItem(projectId, "Old title", bugTypeId, todoStatusId);
+
+        // the access check runs first, so the project mismatch doesn't confirm the item exists
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            db.CreateItemService()
+                .UpdateAsync(
+                    itemId,
+                    ValidUpdate() with
+                    {
+                        ProjectId = otherProjectId,
+                    },
+                    outsiderId,
+                    currentUserIsAdmin: false
+                )
+        );
+    }
+
+    [Fact]
+    public async Task UpdateAsync_SwitchingToAnInactiveItemType_ThrowsAndChangesNothing()
+    {
+        var itemId = db.AddItem(projectId, "Old title", bugTypeId, todoStatusId);
+
+        await Assert.ThrowsAsync<InactiveEntityException>(() =>
+            db.CreateItemService()
+                .UpdateAsync(
+                    itemId,
+                    ValidUpdate() with
+                    {
+                        ItemTypeId = inactiveTypeId,
+                    },
+                    memberId,
+                    currentUserIsAdmin: false
+                )
+        );
+
+        await AssertItemUnchangedAsync(itemId, "Old title");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_SwitchingToAnInactiveStatus_ThrowsAndChangesNothing()
+    {
+        var itemId = db.AddItem(projectId, "Old title", bugTypeId, todoStatusId);
+
+        await Assert.ThrowsAsync<InactiveEntityException>(() =>
+            db.CreateItemService()
+                .UpdateAsync(
+                    itemId,
+                    ValidUpdate() with
+                    {
+                        StatusId = inactiveStatusId,
+                    },
+                    memberId,
+                    currentUserIsAdmin: false
+                )
+        );
+
+        await AssertItemUnchangedAsync(itemId, "Old title");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_KeepingAnItemTypeThatWasDeactivatedLater_IsAllowed()
+    {
+        var itemId = db.AddItem(projectId, "Old title", inactiveTypeId, todoStatusId);
+
+        var updated = await db.CreateItemService()
+            .UpdateAsync(
+                itemId,
+                ValidUpdate() with
+                {
+                    ItemTypeId = inactiveTypeId,
+                },
+                memberId,
+                currentUserIsAdmin: false
+            );
+
+        Assert.Equal("New title", updated.Title);
+        Assert.Equal(inactiveTypeId, updated.ItemTypeId);
+    }
 }
