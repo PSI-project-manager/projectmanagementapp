@@ -1,4 +1,4 @@
-import type { CreateItemInput, Item, ProjectOption, UpdateItemInput } from '../../types/item'
+import type { CreateItemInput, Item, ProjectOption } from '../../types/item'
 import { parse } from '../../services/apiClient'
 
 function headers(): HeadersInit {
@@ -23,7 +23,7 @@ export async function getItem(id: number): Promise<Item> {
   return parse<Item>(response)
 }
 
-export async function updateItem(id: number, input: UpdateItemInput): Promise<Item> {
+export async function updateItem(id: number, input: CreateItemInput): Promise<Item> {
   const response = await fetch(`/api/items/${id}`, {
     method: 'PUT',
     headers: headers(),
