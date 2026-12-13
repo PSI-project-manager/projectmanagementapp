@@ -23,3 +23,18 @@ export interface ProjectOption {
   id: number
   name: string
 }
+
+export interface ImportRow {
+  line: number
+  outcome: 'Created' | 'Failed'
+  title?: string | null
+  itemId?: number | null
+  error?: string | null
+}
+
+export interface ImportReport {
+  total: number
+  created: number
+  failed: number
+  rows: ImportRow[]
+}

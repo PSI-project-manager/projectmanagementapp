@@ -5,6 +5,7 @@ import { isForbidden } from '../services/apiClient'
 import PermissionDeniedPage from './PermissionDeniedPage'
 import { listItems, listProjectOptions } from '../features/items/itemsApi'
 import { ItemList } from '../features/items/ItemList'
+import { ItemImport } from '../features/items/ItemImport'
 
 // The result of one items request, tagged with the request it belongs to.
 // "Loading" is derived by comparing this tag with the current request, so
@@ -161,6 +162,13 @@ export default function ItemListPage() {
           </p>
           <ItemList items={current.items} />
         </>
+      )}
+
+      {projectId !== null && selectedValue !== '' && (
+        <ItemImport
+          projectId={projectId}
+          onImported={() => setRefreshCount((count) => count + 1)}
+        />
       )}
     </section>
   )

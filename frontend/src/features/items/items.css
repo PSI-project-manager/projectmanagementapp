@@ -106,3 +106,50 @@
   margin: 0;
   white-space: pre-wrap;
 }
+
+/* CSV import panel on the items page. */
+.import-panel {
+  margin-top: 24px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.import-panel h3 {
+  margin-top: 0;
+}
+
+.import-hint {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.import-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.import-report {
+  margin-top: 16px;
+}
+
+.import-report table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.import-report th,
+.import-report td {
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.import-report .import-failed td {
+  color: #b00020;
+}
