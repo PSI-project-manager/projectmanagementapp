@@ -24,17 +24,28 @@ const FALLBACK_MESSAGES: Record<number, string> = {
   404: 'Not found.',
 }
 
+async function toApiError(response: Response): Promise<ApiError> {
+  const problem = await response.json().catch(() => null)
+  const message =
+    problem?.detail ||
+    problem?.title ||
+    FALLBACK_MESSAGES[response.status] ||
+    'Request failed.'
+  return new ApiError(response.status, message)
+}
+
 export async function parse<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    const problem = await response.json().catch(() => null)
-    const message =
-      problem?.detail ||
-      problem?.title ||
-      FALLBACK_MESSAGES[response.status] ||
-      'Request failed.'
-    throw new ApiError(response.status, message)
+    throw await toApiError(response)
   }
   return response.json()
+}
+
+/** Same error handling as parse(), for endpoints that answer 204 with no body. */
+export async function parseEmpty(response: Response): Promise<void> {
+  if (!response.ok) {
+    throw await toApiError(response)
+  }
 }
 
 /** True when a request failed because the user's roles were not enough. */

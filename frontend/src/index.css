@@ -97,6 +97,7 @@ h3 {
 .item-types-page,
 .statuses-page,
 .projects-page,
+.project-members-page,
 .users-page,
 .permission-denied,
 .home-page {
@@ -539,4 +540,29 @@ button:disabled {
   top: 12px;
   right: 16px;
   z-index: 10;
+}
+
+/* --- project access ------------------------------------------------------- */
+
+/* The markup already had this wrapper; it holds the Items/Access links next to Edit. */
+.project-list-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.project-members {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.project-members-subtitle {
+  margin: -8px 0 20px;
+  color: var(--text);
+}
+
+.project-members-nav {
+  margin-top: 20px;
 }
