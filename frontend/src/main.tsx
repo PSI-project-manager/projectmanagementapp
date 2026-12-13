@@ -13,6 +13,7 @@ import ItemDetailPage from './pages/ItemDetailPage.tsx'
 import PermissionDeniedPage from './pages/PermissionDeniedPage.tsx'
 import StatusesPage from './pages/StatusesPage.tsx'
 import ItemEditPage from './pages/ItemEditPage.tsx'
+import ProjectMembersPage from './pages/ProjectMembersPage.tsx'
 
 import './index.css'
 import './features/items/items.css'
@@ -37,6 +38,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="item-types" element={<ItemTypesPage />} />
             <Route path="statuses" element={<StatusesPage />} />
             <Route path="users" element={<UsersPage />} />
+            <Route path="projects/:projectId/members" element={<ProjectMembersPage />} />
           </Route>
           <Route path="/forbidden" element={<PermissionDeniedPage />} />
         </Route>
