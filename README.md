@@ -1,3 +1,8 @@
+## Demo video
+
+[![Demo video](https://img.youtube.com/vi/VIDEO_ID/hqdefault.jpg)](https://www.youtube.com/watch?v=HsrMe1SJy3E)
+
+
 # Development: dev environment
 
 ### Using nix (recommended)
