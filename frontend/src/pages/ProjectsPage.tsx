@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { isForbidden } from '../services/apiClient'
 import PermissionDeniedPage from './PermissionDeniedPage'
+import { hasRole } from '../services/session'
 import type { Project } from '../types/project'
 import { createProject, listProjects, updateProject } from '../features/projects/projectsApi'
 import { ProjectForm } from '../features/projects/ProjectForm'
@@ -68,12 +69,14 @@ export default function ProjectsPage() {
   return (
     <section className="projects-page">
       <h2>Projects</h2>
-      <ProjectForm
-        key={editingProject?.id ?? 'create'}
-        initialProject={editingProject ?? undefined}
-        onSubmit={editingProject ? handleUpdate : handleCreate}
-        onCancel={editingProject ? () => setEditingProject(null) : undefined}
-      />
+      {hasRole('Admin') && (
+        <ProjectForm
+          key={editingProject?.id ?? 'create'}
+          initialProject={editingProject ?? undefined}
+          onSubmit={editingProject ? handleUpdate : handleCreate}
+          onCancel={editingProject ? () => setEditingProject(null) : undefined}
+        />
+      )}
       <ProjectList projects={projects} onEdit={setEditingProject} />
     </section>
   )

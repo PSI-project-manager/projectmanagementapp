@@ -3,7 +3,14 @@ import { Navigate, Outlet } from 'react-router-dom'
 import LogoutButton from '../users/LogoutButton'
 
 function isTokenValid(token: string | null) {
-  return !!token && jwtDecode<{ exp: number }>(token).exp * 1000 > Date.now();
+  if (!token) return false
+
+  try {
+    return jwtDecode<{ exp: number }>(token).exp * 1000 > Date.now()
+  } catch {
+    // unreadable token: treat it as signed out instead of crashing the page
+    return false
+  }
 }
 
 export default function ProtectedRoute( ) {

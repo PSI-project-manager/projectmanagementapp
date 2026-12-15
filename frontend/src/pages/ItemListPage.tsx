@@ -166,6 +166,7 @@ export default function ItemListPage() {
 
       {projectId !== null && selectedValue !== '' && (
         <ItemImport
+          key={projectId}
           projectId={projectId}
           onImported={() => setRefreshCount((count) => count + 1)}
         />

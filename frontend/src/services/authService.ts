@@ -19,8 +19,9 @@ export const authService = {
     })
 
     if (!response.ok) {
-      const error = await response.json()
-      throw new Error(error.detail || 'Login failed')
+      // a proxy or a crashed backend can answer with an empty or non-JSON body
+      const error = await response.json().catch(() => null)
+      throw new Error(error?.detail || 'Login failed. Please try again.')
     }
 
     return response.json()
