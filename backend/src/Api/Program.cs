@@ -63,15 +63,12 @@ builder
     });
 builder.Services.AddAuthorization();
 
-// metrics 
+// metrics
 builder
     .Services.AddOpenTelemetry()
     .ConfigureResource(r => r.AddService("projectmanagementapp-api"))
     .WithMetrics(metrics =>
-        metrics
-            .AddAspNetCoreInstrumentation()
-            .AddRuntimeInstrumentation()
-            .AddMeter("Npgsql")
+        metrics.AddAspNetCoreInstrumentation().AddRuntimeInstrumentation().AddMeter("Npgsql")
     )
     .UseOtlpExporter();
 
