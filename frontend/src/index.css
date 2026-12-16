@@ -542,6 +542,47 @@ button:disabled {
   z-index: 10;
 }
 
+/* A link drawn like the logout button, mirrored to the top left corner. */
+.home-button {
+  position: fixed;
+  top: 12px;
+  left: 16px;
+  z-index: 10;
+  padding: 9px 16px;
+  font-weight: 500;
+  color: var(--text-h);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.home-button:hover {
+  background: var(--surface-2);
+  border-color: var(--text);
+}
+
+.home-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+/* On narrow screens the page column reaches the fixed Home button, so the
+   content starts below it instead of under it. */
+@media (max-width: 880px) {
+  #root > p,
+  .items-page,
+  .item-types-page,
+  .statuses-page,
+  .projects-page,
+  .project-members-page,
+  .users-page,
+  .home-page {
+    padding-top: 72px;
+  }
+}
+
 /* --- project access ------------------------------------------------------- */
 
 /* The markup already had this wrapper; it holds the Items/Access links next to Edit. */
