@@ -8,6 +8,8 @@ services:
       Jwt__SigningKey: "${JWT_SIGNING_KEY}"
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: "http://+:8080"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://grafana:4317"
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
     ports:
       - "8080:8080"
     volumes:
@@ -45,6 +47,11 @@ services:
           interval: 5s
           timeout: 5s
           retries: 5
+
+  grafana:
+    image: grafana/otel-lgtm
+    ports:
+      - "3000:3000"
 
 volumes:
   projectmanagementapp_pgdata:
