@@ -4,15 +4,15 @@
 # The traffic itself is read-only; if the db has no projects, a small demo project
 # with 5 items is created first so item requests have something to return.
 #
-# Usage: scripts/generate-traffic.sh [duration_seconds] [workers]
-#   BASE_URL=http://localhost:8080 scripts/generate-traffic.sh 120 8
+# Usage: scripts/generate-traffic.sh [duration_seconds=600] [workers=2]
+#   BASE_URL=http://localhost:8080 scripts/generate-traffic.sh 1800 4
 #
 # Needs: bash, curl. Uses the seeded dev accounts from the README.
 
 set -euo pipefail
 
-DURATION="${1:-60}"
-WORKERS="${2:-4}"
+DURATION="${1:-600}"
+WORKERS="${2:-2}"
 BASE_URL="${BASE_URL:-http://localhost:8080}"
 
 ADMIN_EMAIL="admin@test.local"
@@ -125,7 +125,9 @@ worker() {
             19) request "" POST "/api/auth/login" '{"email":"","password":""}' ;; # 400
         esac
 
-        sleep "0.$((RANDOM % 3))" # 0-200ms between requests
+        # 0.5-2s between requests, about 1-2 req/s overall with the default 2 workers
+        local ms=$((500 + RANDOM % 1501))
+        sleep "$((ms / 1000)).$(printf '%03d' $((ms % 1000)))"
     done
 }
 
