@@ -2,7 +2,7 @@
 
 Team: PSI-project-manager · Repository: `PSI-project-manager/projectmanagementapp` · Status as of 2026-12-16 (`main` at `8e9b9ec`)
 
-Seven of the ten requirements are met. CI gating, the PR history and the demo video each have a gap that can be fixed before the presentation (see [Gaps and actions](#gaps-and-actions)).
+Eight of the ten requirements are met. The PR history and the demo video each have a gap that can be fixed before the presentation (see [Gaps and actions](#gaps-and-actions)).
 
 ## Summary
 
@@ -14,7 +14,7 @@ Seven of the ten requirements are met. CI gating, the PR history and the demo vi
 | 4 | Application solves the defined problem | Met | Implemented user stories match the problem statement |
 | 5 | Unit + integration test coverage ≥ 80% | Met | 88.2% line, 86.2% branch (backend) |
 | 6 | EF migrations, run automatically | Met | `Database.Migrate()` on startup |
-| 7 | CI gates each PR: tests + 1 extra gate | Partial | 3 workflows run on PRs, but no status check is actually required to merge |
+| 7 | CI gates each PR: tests + 1 extra gate | Met | 3 workflows run on every PR; `dotnet-test`, `csharpier` and `eslint` must pass to merge |
 | 8 | Live metrics / monitoring | Met | OpenTelemetry → Grafana (`grafana/otel-lgtm`), `/api/health` |
 | 9 | PRs with descriptions; ≥ 3 authored + ≥ 3 reviewed per member | Mostly met | Counts met by all 4 members; 8 PRs have no real description |
 | 10 | Uniform coding style | Met | CSharpier (backend), ESLint (frontend), both in CI |
@@ -87,18 +87,13 @@ Three GitHub Actions workflows run on every pull request:
 | `.github/workflows/format.yml` | `csharpier` | Backend formatting (CSharpier) |
 | `.github/workflows/lint.yml` | `eslint` | Frontend lint (ESLint) |
 
-Repository rulesets (Settings → Rules):
+Repository rulesets (Settings → Rules), as of 2026-12-16:
 
 - **"Require approval to push"** (active, default branch): changes go through a PR with 1 approving review; no force pushes.
-- **"Require formatting to merge"** (active): requires the `csharpier` and `eslint` checks.
+- **"Require tests to pass"** (active, default branch): the `dotnet-test` check must pass before a PR can merge. This is the test gate.
+- **"Require formatting to merge"** (active, default branch): the `csharpier` and `eslint` checks must pass before a PR can merge. These are the extra gates beyond tests.
 
-Gaps that make this requirement only partly met:
-
-1. The "Require formatting to merge" ruleset has an empty list of target branches, so it applies to no branch. A PR with failing checks can still be merged.
-2. `dotnet-test` is not in the required checks at all. The requirement asks for an automated test gate.
-3. `test.yml` only runs for PRs that touch `backend/**`. If `dotnet-test` becomes required as it is, frontend-only PRs will wait forever for a check that never starts.
-
-Fix: target the default branch in that ruleset, add `dotnet-test` to its required checks, and drop the `paths` filter from the `pull_request` trigger in `test.yml`.
+`test.yml` now runs on every pull request. It used to run only on PRs touching `backend/**`, so a required `dotnet-test` check would never report on frontend-only PRs and they could not merge. The `paths` filter stays on the `push` trigger.
 
 ## 8. Live metrics and monitoring
 
@@ -137,7 +132,6 @@ Gaps:
 
 Ordered by how likely they are to cost points:
 
-- [ ] Make CI actually gate PRs: target the default branch in the "Require formatting to merge" ruleset, add `dotnet-test` to its required checks, and remove the `paths` filter from `test.yml`'s `pull_request` trigger (requirement 7).
 - [ ] Add descriptions to PRs #140, #67, #66, #64, #38, #28, #21 and #1 (requirement 9).
 - [ ] Confirm the video is public and 4 to 6 minutes long, and fix the `VIDEO_ID` placeholder in the README thumbnail (requirement 1).
 - [ ] Resolve the "hosted" claim in `value-proposition.md`: deploy and add the link, or reword the benefit (requirement 3).
