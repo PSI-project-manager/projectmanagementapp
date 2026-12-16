@@ -32,9 +32,11 @@ export function ProjectList({ projects, onEdit }: ProjectListProps) {
                 Access
               </Link>
             )}
-            <button type="button" onClick={() => onEdit(project)}>
-              Edit
-            </button>
+            {canManageAccess && (
+              <button type="button" onClick={() => onEdit(project)}>
+                Edit
+              </button>
+            )}
           </div>
         </li>
       ))}

@@ -14,6 +14,7 @@ import PermissionDeniedPage from './pages/PermissionDeniedPage.tsx'
 import StatusesPage from './pages/StatusesPage.tsx'
 import ItemEditPage from './pages/ItemEditPage.tsx'
 import ProjectMembersPage from './pages/ProjectMembersPage.tsx'
+import NotFoundPage from './pages/NotFoundPage.tsx'
 
 import './index.css'
 import './features/items/items.css'
@@ -41,6 +42,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="projects/:projectId/members" element={<ProjectMembersPage />} />
           </Route>
           <Route path="/forbidden" element={<PermissionDeniedPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
