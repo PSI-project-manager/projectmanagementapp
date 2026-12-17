@@ -22,8 +22,8 @@ Eight of the ten requirements are met. The PR history and the demo video each ha
 ## 1. Demo video
 
 - `README.md` links to [youtube.com/watch?v=HsrMe1SJy3E](https://www.youtube.com/watch?v=HsrMe1SJy3E).
-- The thumbnail image of that link still uses the placeholder `https://img.youtube.com/vi/VIDEO_ID/hqdefault.jpg`, so it shows as a broken image on GitHub.
-- To confirm by hand: the video is public or unlisted, runs 4 to 6 minutes, and shows the features plus key architecture and design decisions.
+- The video "PSI projectmanagementapp projektas" is reachable without signing in (YouTube oEmbed answers, which it does only for public or unlisted videos), and the README shows its thumbnail.
+- To confirm by hand: it runs 4 to 6 minutes and shows the features plus key architecture and design decisions.
 
 ## 2. Stable state
 
@@ -133,6 +133,6 @@ Gaps:
 Ordered by how likely they are to cost points:
 
 - [ ] Add descriptions to PRs #140, #67, #66, #64, #38, #28, #21 and #1 (requirement 9).
-- [ ] Confirm the video is public and 4 to 6 minutes long, and fix the `VIDEO_ID` placeholder in the README thumbnail (requirement 1).
+- [ ] Confirm the video is 4 to 6 minutes long and covers features plus key design decisions (requirement 1).
 - [ ] Resolve the "hosted" claim in `value-proposition.md`: deploy and add the link, or reword the benefit (requirement 3).
 - [ ] Optional: add Prettier to the frontend, run coverage in CI, and export traces next to metrics.

@@ -23,7 +23,7 @@ the projects they were given access to.
 ## Key benefits
 
 - **No setup for users.** The app is hosted, so a team can start working right
-  after getting an account. <!-- TODO: add the link to the hosted version -->
+  after getting an account: <https://projectmanagementapp.azuma.lt/login>
 - **Access control built in.** Roles (Admin / Contributor) and per-project
   membership. Items of projects you don't belong to are not visible, and the
   API answers 404 so existing ids don't leak.
