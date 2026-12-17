@@ -1,6 +1,10 @@
+## Live app
+
+The hosted version is available at <https://projectmanagementapp.azuma.lt/login>
+
 ## Demo video
 
-[![Demo video](https://img.youtube.com/vi/VIDEO_ID/hqdefault.jpg)](https://www.youtube.com/watch?v=HsrMe1SJy3E)
+[![Demo video](https://img.youtube.com/vi/HsrMe1SJy3E/hqdefault.jpg)](https://www.youtube.com/watch?v=HsrMe1SJy3E)
 
 
 # Development: dev environment
